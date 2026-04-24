@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Campus Marketplace</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="page-loader"><div class="loader-ring"></div></div>
+<nav id="navbar"></nav>
+<div id="toast-container"></div>
+
+<main class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-logo">Campus<span style="color:var(--text)">Market</span></div>
+
+    <h1 class="auth-title">Welcome back 👋</h1>
+    <p class="auth-sub">Login to your account to continue buying &amp; selling.</p>
+
+    <form id="login-form" novalidate>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input class="form-control" type="email" id="email" placeholder="you@college.edu" autocomplete="email">
+        <span class="form-error" id="email-error"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+        <span class="form-error" id="password-error"></span>
+      </div>
+
+      <button class="btn btn-primary" type="submit" id="submit-btn" style="width:100%;justify-content:center;margin-top:.5rem;">
+        Login →
+      </button>
+
+      <p style="text-align:center;font-size:.86rem;color:var(--muted);margin-top:1.2rem;">
+        Don't have an account?
+        <a href="signup.html" style="color:var(--accent);font-weight:600;">Sign up free</a>
+      </p>
+
+    </form>
+  </div>
+</main>
+
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+
+    // Redirect if already logged in
+    Auth.redirectIfLoggedIn('index.html');
+
+    const form      = document.getElementById('login-form');
+    const emailInp  = document.getElementById('email');
+    const pwdInp    = document.getElementById('password');
+    const submitBtn = document.getElementById('submit-btn');
+
+    // Clear errors on input
+    emailInp.addEventListener('input', () => UI.clearFieldError(emailInp));
+    pwdInp.addEventListener('input',   () => UI.clearFieldError(pwdInp));
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      UI.clearFormErrors(form);
+
+      const email    = emailInp.value.trim();
+      const password = pwdInp.value;
+
+      // Basic client-side validation
+      let hasError = false;
+      if (!email) {
+        UI.showFieldError(emailInp, 'Email is required.');
+        hasError = true;
+      } else if (!Auth.isValidEmail(email)) {
+        UI.showFieldError(emailInp, 'Please enter a valid email address.');
+        hasError = true;
+      }
+      if (!password) {
+        UI.showFieldError(pwdInp, 'Password is required.');
+        hasError = true;
+      }
+      if (hasError) return;
+
+      submitBtn.disabled    = true;
+      submitBtn.textContent = 'Logging in…';
+
+      // Simulate async delay for UX
+      setTimeout(() => {
+        const result = Auth.login(email, password);
+        if (result.success) {
+          UI.toast('Login successful! Redirecting…', 'success');
+          const redirect = UI.getParam('redirect') || 'index.html';
+          setTimeout(() => window.location.href = redirect, 800);
+        } else {
+          UI.toast(result.message, 'error');
+          submitBtn.disabled    = false;
+          submitBtn.textContent = 'Login →';
+          // Highlight both fields on auth failure
+          UI.showFieldError(emailInp, ' ');
+          UI.showFieldError(pwdInp, result.message);
+        }
+      }, 300);
+    });
+
+  });
+</script>
+</body>
+</html>

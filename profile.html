@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile — Campus Marketplace</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="page-loader"><div class="loader-ring"></div></div>
+<nav id="navbar"></nav>
+<div id="toast-container"></div>
+
+<!-- ── Profile Header ──────────────────────────────────────── -->
+<section class="profile-header">
+  <div class="profile-inner">
+    <div class="profile-avatar" id="profile-avatar">??</div>
+    <div class="profile-info">
+      <h2 id="profile-name">Loading…</h2>
+      <p id="profile-email"></p>
+      <div class="profile-tags">
+        <span class="profile-tag" id="profile-college"></span>
+        <span class="profile-tag" id="profile-joined"></span>
+      </div>
+    </div>
+    <div class="profile-actions">
+      <button class="btn btn-outline" id="edit-profile-btn">✏️ Edit Profile</button>
+    </div>
+  </div>
+</section>
+
+<!-- ── Profile Body ────────────────────────────────────────── -->
+<main class="page-wrapper">
+
+  <!-- Stats -->
+  <div class="stats-bar" style="margin-bottom:2rem;">
+    <div class="stat-card">
+      <div class="stat-val" id="stat-listings">0</div>
+      <div class="stat-label">My Listings</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-wishlist">0</div>
+      <div class="stat-label">Wishlisted</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val">🎓</div>
+      <div class="stat-label">Verified Student</div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="listings">📦 My Listings</button>
+    <button class="tab-btn" data-tab="wishlist">❤️ Wishlist</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-listings">
+    <div class="products-grid" id="listings-grid">
+      <div class="empty-state"><div class="icon">⏳</div><h3>Loading…</h3></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="tab-wishlist">
+    <div class="products-grid" id="wishlist-grid">
+      <div class="empty-state"><div class="icon">⏳</div><h3>Loading…</h3></div>
+    </div>
+  </div>
+
+</main>
+
+<footer class="site-footer">
+  <p>© 2025 CampusMarket</p>
+</footer>
+
+<!-- ── Edit Profile Modal ──────────────────────────────────── -->
+<div class="modal-overlay hidden" id="edit-modal">
+  <div class="modal">
+    <h3 class="modal-title">Edit Profile</h3>
+    <form id="edit-form" novalidate>
+
+      <div class="form-group">
+        <label class="form-label" for="edit-name">Full Name</label>
+        <input class="form-control" type="text" id="edit-name" placeholder="Your name">
+        <span class="form-error"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="edit-college">College</label>
+        <input class="form-control" type="text" id="edit-college" placeholder="Your college">
+        <span class="form-error"></span>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:1.2rem 0;">
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:.8rem;">Leave password fields blank to keep your current password.</p>
+
+      <div class="form-group">
+        <label class="form-label" for="edit-old-pwd">Current Password</label>
+        <input class="form-control" type="password" id="edit-old-pwd" placeholder="Enter current password">
+        <span class="form-error"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="edit-new-pwd">New Password</label>
+        <input class="form-control" type="password" id="edit-new-pwd" placeholder="Min. 6 characters">
+        <span class="form-error"></span>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline-dark" id="edit-modal-close">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script src="js/profile.js"></script>
+</body>
+</html>

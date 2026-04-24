@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product — Campus Marketplace</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="page-loader"><div class="loader-ring"></div></div>
+<nav id="navbar"></nav>
+<div id="toast-container"></div>
+
+<main class="page-wrapper" id="product-main">
+  <!-- Populated by JS -->
+  <div class="empty-state">
+    <div class="icon">⏳</div>
+    <h3>Loading product…</h3>
+  </div>
+</main>
+
+<!-- ── Chat Panel (floating) ──────────────────────────────────── -->
+<div class="chat-bubble-wrap" id="chat-wrap" style="display:none;">
+  <div class="chat-panel" id="chat-panel">
+    <div class="chat-header" id="chat-header">💬 Chat with Seller</div>
+    <div class="chat-messages" id="chat-messages"></div>
+    <div class="chat-input-row">
+      <input class="chat-input" type="text" id="chat-input" placeholder="Type a message…" maxlength="200">
+      <button class="chat-send" id="chat-send-btn">Send</button>
+    </div>
+  </div>
+  <button class="chat-fab" id="chat-fab" title="Chat with seller">💬</button>
+</div>
+
+<footer class="site-footer">
+  <p>© 2025 CampusMarket</p>
+</footer>
+
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+
+    const productId = UI.getParam('id');
+    const main      = document.getElementById('product-main');
+
+    if (!productId) {
+      main.innerHTML = `<div class="empty-state"><div class="icon">❌</div><h3>Product not found</h3><p><a href="index.html">Browse all listings</a></p></div>`;
+      return;
+    }
+
+    const product = Storage.getProductById(productId);
+    if (!product) {
+      main.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><h3>Product not found</h3><p>This listing may have been removed. <a href="index.html">Browse all listings</a></p></div>`;
+      return;
+    }
+
+    const seller      = Storage.getUserById(product.sellerId);
+    const currentUser = Auth.currentUser();
+    const isOwner     = currentUser && currentUser.id === product.sellerId;
+    const isFav       = currentUser ? Storage.getWishlist(currentUser.id).includes(product.id) : false;
+
+    // ── Update page title ────────────────────────────────────
+    document.title = `${product.title} — Campus Marketplace`;
+
+    // ── Render ───────────────────────────────────────────────
+    const imgHtml = product.image
+      ? `<img src="${product.image}" alt="${UI.escHtml(product.title)}">`
+      : `<div class="product-img-placeholder">${Products.getCategoryEmoji(product.category)}</div>`;
+
+    const sellerInitials = seller ? seller.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0,2) : '?';
+
+    main.innerHTML = `
+      <!-- Breadcrumb -->
+      <nav style="font-size:.82rem;color:var(--muted);margin-bottom:1.5rem;">
+        <a href="index.html" style="color:var(--accent);">Home</a> › ${UI.escHtml(Products.getCategoryLabel(product.category))} › ${UI.escHtml(product.title)}
+      </nav>
+
+      <div class="product-detail-grid">
+
+        <!-- Image -->
+        <div class="product-img-main">${imgHtml}</div>
+
+        <!-- Info -->
+        <div class="product-info">
+          <span class="product-badge">${UI.escHtml(Products.getCategoryLabel(product.category))}</span>
+          <h1 class="product-title">${UI.escHtml(product.title)}</h1>
+          <div class="product-price">${Products.formatPrice(product.price)}</div>
+          <p class="product-desc">${UI.escHtml(product.description)}</p>
+          <p style="font-size:.8rem;color:var(--muted);">Posted ${UI.timeAgo(product.createdAt)}</p>
+
+          <!-- Seller card -->
+          <div class="seller-card">
+            <div class="seller-avatar">${UI.escHtml(sellerInitials)}</div>
+            <div>
+              <div class="seller-name">${seller ? UI.escHtml(seller.name) : 'Unknown'}</div>
+              <div class="seller-college">${seller ? UI.escHtml(seller.college) : ''}</div>
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="detail-actions">
+            ${!isOwner && currentUser ? `
+              <button class="btn btn-green" id="contact-btn">📞 Contact Seller</button>
+              <button class="btn ${isFav ? 'btn-danger' : 'btn-outline-dark'}" id="fav-btn">
+                ${isFav ? '❤️ Saved' : '🤍 Save'}
+              </button>
+            ` : ''}
+            ${!currentUser ? `
+              <a href="login.html?redirect=product.html%3Fid%3D${product.id}" class="btn btn-primary">Login to Contact Seller</a>
+            ` : ''}
+            ${isOwner ? `
+              <a href="index.html" class="btn btn-outline-dark">← Back</a>
+              <button class="btn btn-danger" id="delete-btn">🗑 Delete Listing</button>
+            ` : ''}
+          </div>
+
+          <!-- Contact Info (shown after clicking Contact) -->
+          <div id="contact-info" style="display:none; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius-sm); padding:1rem; margin-top:.5rem;">
+            <strong>Seller's Contact:</strong>
+            <p style="margin-top:.4rem; font-size:1rem;">${UI.escHtml(product.contact)}</p>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Related products -->
+      <div style="margin-top:3rem;">
+        <div class="section-header">
+          <h2 class="section-title">More in ${UI.escHtml(Products.getCategoryLabel(product.category))}</h2>
+        </div>
+        <div class="products-grid" id="related-grid"></div>
+      </div>
+    `;
+
+    // ── Contact Button ───────────────────────────────────────
+    const contactBtn  = document.getElementById('contact-btn');
+    const contactInfo = document.getElementById('contact-info');
+    if (contactBtn) {
+      contactBtn.addEventListener('click', () => {
+        contactInfo.style.display = contactInfo.style.display === 'none' ? 'block' : 'none';
+        contactBtn.textContent    = contactInfo.style.display === 'none' ? '📞 Contact Seller' : '🙈 Hide Contact';
+      });
+    }
+
+    // ── Wishlist Button ──────────────────────────────────────
+    const favBtn = document.getElementById('fav-btn');
+    if (favBtn) {
+      favBtn.addEventListener('click', () => {
+        const added = Storage.toggleWishlist(currentUser.id, product.id);
+        favBtn.className = `btn ${added ? 'btn-danger' : 'btn-outline-dark'}`;
+        favBtn.textContent = added ? '❤️ Saved' : '🤍 Save';
+        UI.toast(added ? 'Added to wishlist ❤️' : 'Removed from wishlist', added ? 'success' : '');
+        UI.updateFavBadge(currentUser.id);
+      });
+    }
+
+    // ── Delete Button ────────────────────────────────────────
+    const deleteBtn = document.getElementById('delete-btn');
+    if (deleteBtn) {
+      deleteBtn.addEventListener('click', () => {
+        UI.confirm('Delete Listing', `Delete "${product.title}" permanently?`, () => {
+          Storage.deleteProduct(product.id);
+          UI.toast('Listing deleted.', 'success');
+          setTimeout(() => window.location.href = 'profile.html', 800);
+        });
+      });
+    }
+
+    // ── Related Products ─────────────────────────────────────
+    const related = Storage.getProducts()
+      .filter(p => p.category === product.category && p.id !== product.id)
+      .slice(0, 4);
+    Products.renderGrid(
+      document.getElementById('related-grid'),
+      related,
+      currentUser ? currentUser.id : null
+    );
+
+    // ── Chat System ──────────────────────────────────────────
+    if (currentUser && !isOwner && seller) {
+      const chatWrap     = document.getElementById('chat-wrap');
+      const chatFab      = document.getElementById('chat-fab');
+      const chatPanel    = document.getElementById('chat-panel');
+      const chatMessages = document.getElementById('chat-messages');
+      const chatInput    = document.getElementById('chat-input');
+      const chatSendBtn  = document.getElementById('chat-send-btn');
+
+      chatWrap.style.display = 'block';
+
+      function renderMessages() {
+        const msgs = Storage.getMessages(currentUser.id, product.sellerId, product.id);
+        chatMessages.innerHTML = '';
+        if (!msgs.length) {
+          chatMessages.innerHTML = `<p style="font-size:.8rem;color:var(--muted);text-align:center;">Send your first message to the seller!</p>`;
+          return;
+        }
+        msgs.forEach(m => {
+          const div = document.createElement('div');
+          div.className = `chat-msg ${m.senderId === currentUser.id ? 'own' : ''}`;
+          div.textContent = m.text;
+          chatMessages.appendChild(div);
+        });
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      function sendMessage() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+        Storage.addMessage(currentUser.id, product.sellerId, product.id, {
+          senderId:  currentUser.id,
+          text,
+          sentAt:    new Date().toISOString(),
+        });
+        chatInput.value = '';
+        renderMessages();
+      }
+
+      chatFab.addEventListener('click', () => {
+        chatPanel.classList.toggle('open');
+        if (chatPanel.classList.contains('open')) renderMessages();
+      });
+
+      chatSendBtn.addEventListener('click', sendMessage);
+      chatInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+      });
+    }
+
+  });
+</script>
+</body>
+</html>

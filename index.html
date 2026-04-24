@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Marketplace — Buy & Sell on Campus</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ── Page Loader ──────────────────────────────────────────── -->
+<div id="page-loader"><div class="loader-ring"></div></div>
+
+<!-- ── Navbar ───────────────────────────────────────────────── -->
+<nav id="navbar" role="navigation" aria-label="Main navigation"></nav>
+
+<!-- ── Hero ─────────────────────────────────────────────────── -->
+<section class="hero" id="hero-section">
+  <div class="hero-content">
+    <h1>The <em>smartest</em> way to buy &amp; sell on campus</h1>
+    <p>Books, gadgets, hostel essentials — discover deals from students at your college.</p>
+    <div class="hero-actions">
+      <a href="#browse" class="btn btn-primary">Browse Listings</a>
+      <a href="add-product.html" class="btn btn-outline" id="hero-sell-btn">Sell Something ➜</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── Browse Section ───────────────────────────────────────── -->
+<main class="page-wrapper" id="browse">
+
+  <!-- Stats Bar -->
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat-card">
+      <div class="stat-val" id="stat-total">0</div>
+      <div class="stat-label">Total Listings</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-students">0</div>
+      <div class="stat-label">Students</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-val" id="stat-cats">6</div>
+      <div class="stat-label">Categories</div>
+    </div>
+  </div>
+
+  <!-- Section Header -->
+  <div class="section-header">
+    <h2 class="section-title">All Listings</h2>
+    <a href="add-product.html" class="btn btn-primary btn-sm" id="header-sell-btn">+ Add Listing</a>
+  </div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="filter-group filter-search">
+      <label for="search-input">Search</label>
+      <input class="input-field" type="search" id="search-input" placeholder="Search books, gadgets...">
+    </div>
+    <div class="filter-group">
+      <label for="cat-filter">Category</label>
+      <select class="input-field" id="cat-filter"></select>
+    </div>
+    <div class="filter-group">
+      <label for="min-price">Min Price (₹)</label>
+      <input class="input-field" type="number" id="min-price" placeholder="0" min="0">
+    </div>
+    <div class="filter-group">
+      <label for="max-price">Max Price (₹)</label>
+      <input class="input-field" type="number" id="max-price" placeholder="Any" min="0">
+    </div>
+    <div style="align-self:flex-end;">
+      <button class="btn btn-outline-dark btn-sm" id="clear-filters-btn">Clear</button>
+    </div>
+  </div>
+
+  <!-- Products Grid -->
+  <div class="products-grid" id="products-grid">
+    <!-- Populated by JS -->
+  </div>
+
+</main>
+
+<!-- ── Footer ────────────────────────────────────────────────── -->
+<footer class="site-footer">
+  <p>© 2025 CampusMarket — Made for students, by students 🎓</p>
+</footer>
+
+<!-- ── Toast Container ───────────────────────────────────────── -->
+<div id="toast-container"></div>
+
+<!-- ── Scripts ───────────────────────────────────────────────── -->
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+
+    const user = Auth.currentUser();
+
+    // ── Stats ────────────────────────────────────────────────
+    function updateStats() {
+      const allProducts = Storage.getProducts();
+      const allUsers    = Storage.getUsers();
+      document.getElementById('stat-total').textContent    = allProducts.length;
+      document.getElementById('stat-students').textContent = allUsers.length;
+    }
+
+    // ── Filter & Render ──────────────────────────────────────
+    const grid       = document.getElementById('products-grid');
+    const searchInp  = document.getElementById('search-input');
+    const catFilter  = document.getElementById('cat-filter');
+    const minPrice   = document.getElementById('min-price');
+    const maxPrice   = document.getElementById('max-price');
+    const clearBtn   = document.getElementById('clear-filters-btn');
+
+    // Populate category dropdown
+    Products.populateCategorySelect(catFilter, true);
+
+    function renderFiltered() {
+      const all      = Storage.getProducts();
+      const filtered = Products.filter(all, {
+        query:    searchInp.value,
+        category: catFilter.value,
+        minPrice: minPrice.value,
+        maxPrice: maxPrice.value,
+      });
+      Products.renderGrid(grid, filtered, user ? user.id : null);
+    }
+
+    searchInp.addEventListener('input', renderFiltered);
+    catFilter.addEventListener('change', renderFiltered);
+    minPrice.addEventListener('input', renderFiltered);
+    maxPrice.addEventListener('input', renderFiltered);
+
+    clearBtn.addEventListener('click', () => {
+      searchInp.value = '';
+      catFilter.value = '';
+      minPrice.value  = '';
+      maxPrice.value  = '';
+      renderFiltered();
+    });
+
+    // Redirect "Sell" buttons to login if not authenticated
+    ['hero-sell-btn','header-sell-btn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && !user) {
+        el.href = 'login.html?redirect=add-product.html';
+      }
+    });
+
+    updateStats();
+    renderFiltered();
+  });
+</script>
+</body>
+</html>

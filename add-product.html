@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sell an Item — Campus Marketplace</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="page-loader"><div class="loader-ring"></div></div>
+<nav id="navbar"></nav>
+<div id="toast-container"></div>
+
+<main class="add-product-wrap">
+
+  <h1 class="page-heading">List an Item 📦</h1>
+  <p class="page-sub">Fill in the details below to post your item for other students to buy.</p>
+
+  <div class="add-product-card">
+    <form id="add-product-form" novalidate>
+
+      <!-- Title -->
+      <div class="form-group">
+        <label class="form-label" for="title">Item Title *</label>
+        <input class="form-control" type="text" id="title" placeholder="e.g. Engineering Mathematics Textbook Vol. 2" maxlength="100">
+        <span class="form-error"></span>
+      </div>
+
+      <!-- Description -->
+      <div class="form-group">
+        <label class="form-label" for="description">Description *</label>
+        <textarea class="form-control" id="description" placeholder="Describe the condition, edition, features… (min. 10 characters)" maxlength="600"></textarea>
+        <span class="form-error"></span>
+      </div>
+
+      <!-- Price & Category -->
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="price">Price (₹) *</label>
+          <input class="form-control" type="number" id="price" placeholder="Enter price" min="0" step="1">
+          <span class="form-error"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="category">Category *</label>
+          <select class="form-control" id="category">
+            <option value="">Select a category</option>
+          </select>
+          <span class="form-error"></span>
+        </div>
+      </div>
+
+      <!-- Contact -->
+      <div class="form-group">
+        <label class="form-label" for="contact">Contact Info *</label>
+        <input class="form-control" type="text" id="contact" placeholder="WhatsApp number, email, or Instagram handle">
+        <span class="form-error"></span>
+      </div>
+
+      <!-- Image Upload -->
+      <div class="form-group">
+        <label class="form-label">Product Image (optional)</label>
+        <div class="img-preview-wrap" id="img-drop-zone">
+          <input type="file" id="image-upload" accept="image/*" aria-label="Upload product image">
+          <div id="img-drop-text">📷 Click or drag &amp; drop an image here</div>
+          <img id="img-preview" src="" alt="Preview">
+        </div>
+        <p style="font-size:.78rem;color:var(--muted);margin-top:.4rem;">Images are converted to Base64 and stored locally. Max recommended ~1MB.</p>
+      </div>
+
+      <!-- Submit -->
+      <div style="display:flex;gap:.8rem;flex-wrap:wrap;margin-top:.5rem;">
+        <button class="btn btn-primary" type="submit" id="submit-btn">
+          📤 Post Listing
+        </button>
+        <a href="index.html" class="btn btn-outline-dark">Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <p>© 2025 CampusMarket</p>
+</footer>
+
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+
+    // Require login
+    Auth.requireAuth();
+
+    const form       = document.getElementById('add-product-form');
+    const titleInp   = document.getElementById('title');
+    const descInp    = document.getElementById('description');
+    const priceInp   = document.getElementById('price');
+    const catSel     = document.getElementById('category');
+    const contactInp = document.getElementById('contact');
+    const imgUpload  = document.getElementById('image-upload');
+    const imgPreview = document.getElementById('img-preview');
+    const imgDropTxt = document.getElementById('img-drop-text');
+    const submitBtn  = document.getElementById('submit-btn');
+
+    let base64Image  = '';
+
+    // Populate categories
+    Products.populateCategorySelect(catSel, false);
+
+    // Clear errors on input
+    [titleInp, descInp, priceInp, catSel, contactInp].forEach(el => {
+      el.addEventListener('input', () => UI.clearFieldError(el));
+      el.addEventListener('change', () => UI.clearFieldError(el));
+    });
+
+    // ── Image upload ─────────────────────────────────────────
+    imgUpload.addEventListener('change', () => {
+      const file = imgUpload.files[0];
+      if (!file) return;
+
+      if (file.size > 2 * 1024 * 1024) {
+        UI.toast('Image is too large. Please use an image under 2MB.', 'error');
+        imgUpload.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        base64Image       = e.target.result;
+        imgPreview.src    = base64Image;
+        imgPreview.style.display = 'block';
+        imgDropTxt.textContent   = '✅ Image ready — click to change';
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ── Form submit ──────────────────────────────────────────
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      UI.clearFormErrors(form);
+
+      const data = {
+        title:       titleInp.value,
+        description: descInp.value,
+        price:       priceInp.value,
+        category:    catSel.value,
+        contact:     contactInp.value,
+        image:       base64Image,
+      };
+
+      // Validate
+      const v = Products.validate(data);
+      if (!v.valid) {
+        UI.toast(v.message, 'error');
+        // Highlight relevant field
+        const fieldMap = {
+          'Title':       titleInp,
+          'Description': descInp,
+          'price':       priceInp,
+          'category':    catSel,
+          'contact':     contactInp,
+        };
+        for (const [key, el] of Object.entries(fieldMap)) {
+          if (v.message.toLowerCase().includes(key.toLowerCase())) {
+            UI.showFieldError(el, v.message);
+            break;
+          }
+        }
+        return;
+      }
+
+      submitBtn.disabled    = true;
+      submitBtn.textContent = 'Posting…';
+
+      setTimeout(() => {
+        const result = Products.create(data);
+        if (result.success) {
+          UI.toast('Item listed successfully! 🎉', 'success');
+          setTimeout(() => window.location.href = `product.html?id=${result.product.id}`, 900);
+        } else {
+          UI.toast(result.message, 'error');
+          submitBtn.disabled    = false;
+          submitBtn.textContent = '📤 Post Listing';
+        }
+      }, 350);
+    });
+
+  });
+</script>
+</body>
+</html>

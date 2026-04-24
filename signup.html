@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — Campus Marketplace</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div id="page-loader"><div class="loader-ring"></div></div>
+<nav id="navbar"></nav>
+<div id="toast-container"></div>
+
+<main class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-logo">Campus<span style="color:var(--text)">Market</span></div>
+
+    <h1 class="auth-title">Create your account 🎓</h1>
+    <p class="auth-sub">Join thousands of students buying &amp; selling on campus.</p>
+
+    <form id="signup-form" novalidate>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="name">Full Name</label>
+          <input class="form-control" type="text" id="name" placeholder="Riya Sharma" autocomplete="name">
+          <span class="form-error"></span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="college">College Name</label>
+          <input class="form-control" type="text" id="college" placeholder="IIT Bombay" autocomplete="organization">
+          <span class="form-error"></span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input class="form-control" type="email" id="email" placeholder="you@college.edu" autocomplete="email">
+        <span class="form-error"></span>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password <span style="font-weight:400;text-transform:none;letter-spacing:0;">(min. 6 characters)</span></label>
+        <input class="form-control" type="password" id="password" placeholder="Choose a strong password" autocomplete="new-password">
+        <span class="form-error"></span>
+      </div>
+
+      <button class="btn btn-primary" type="submit" id="submit-btn" style="width:100%;justify-content:center;margin-top:.5rem;">
+        Create Account →
+      </button>
+
+      <p style="text-align:center;font-size:.86rem;color:var(--muted);margin-top:1.2rem;">
+        Already have an account?
+        <a href="login.html" style="color:var(--accent);font-weight:600;">Log in</a>
+      </p>
+
+    </form>
+  </div>
+</main>
+
+<script src="js/storage.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/products.js"></script>
+<script src="js/app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+
+    Auth.redirectIfLoggedIn('index.html');
+
+    const form      = document.getElementById('signup-form');
+    const nameInp   = document.getElementById('name');
+    const collegeInp= document.getElementById('college');
+    const emailInp  = document.getElementById('email');
+    const pwdInp    = document.getElementById('password');
+    const submitBtn = document.getElementById('submit-btn');
+
+    // Clear errors on input
+    [nameInp, collegeInp, emailInp, pwdInp].forEach(el => {
+      el.addEventListener('input', () => UI.clearFieldError(el));
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      UI.clearFormErrors(form);
+
+      let hasError = false;
+
+      const name     = nameInp.value.trim();
+      const college  = collegeInp.value.trim();
+      const email    = emailInp.value.trim();
+      const password = pwdInp.value;
+
+      if (!name) {
+        UI.showFieldError(nameInp, 'Full name is required.'); hasError = true;
+      }
+      if (!college) {
+        UI.showFieldError(collegeInp, 'College name is required.'); hasError = true;
+      }
+      if (!email) {
+        UI.showFieldError(emailInp, 'Email is required.'); hasError = true;
+      } else if (!Auth.isValidEmail(email)) {
+        UI.showFieldError(emailInp, 'Please enter a valid email.'); hasError = true;
+      }
+      if (!password) {
+        UI.showFieldError(pwdInp, 'Password is required.'); hasError = true;
+      } else if (password.length < 6) {
+        UI.showFieldError(pwdInp, 'Password must be at least 6 characters.'); hasError = true;
+      }
+      if (hasError) return;
+
+      submitBtn.disabled    = true;
+      submitBtn.textContent = 'Creating account…';
+
+      setTimeout(() => {
+        const result = Auth.signup({ name, email, password, college });
+        if (result.success) {
+          // Auto-login after signup
+          Auth.login(email, password);
+          UI.toast('Account created! Welcome 🎉', 'success');
+          setTimeout(() => window.location.href = 'index.html', 900);
+        } else {
+          UI.toast(result.message, 'error');
+          submitBtn.disabled    = false;
+          submitBtn.textContent = 'Create Account →';
+        }
+      }, 300);
+    });
+
+  });
+</script>
+</body>
+</html>
